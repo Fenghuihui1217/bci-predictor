@@ -1,0 +1,14 @@
+# Raw data (32 GB, download from Zenodo — see README)
+data/
+
+# Papers (copyrighted PDFs)
+papers/
+
+# Personal research notes
+notes/
+
+# System / editor files
+.DS_Store
+.ipynb_checkpoints/
+__pycache__/
+*.zip
