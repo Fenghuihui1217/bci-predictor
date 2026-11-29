@@ -358,3 +358,76 @@ def fc_cached(subj, X, sf, band=BAND3):
     f.parent.mkdir(exist_ok=True)
     np.savez_compressed(f, **fc)
     return fc
+
+
+# ---- matched-condition trends: the feedback decoder vs decoders the user never saw (notebook 15)
+
+def matched_trends(subj, train_runs=("R1", "R2"), test_runs=("R3", "R4", "R5", "R6")):
+    """Per-run accuracy of three decoders scored exactly like the online system: online band,
+    causal 5th-order Butterworth over the whole run, 1 s windows every 1/16 s, outputs summed
+    over the feedback period. Returns a list of dicts or None."""
+    from sklearn.covariance import ledoit_wolf
+    from sklearn.linear_model import LogisticRegression
+    from pyriemann.tangentspace import TangentSpace
+    from common import LAPLACIAN
+
+    dec = read_online_decoder(subj)
+    if dec is None:
+        return None
+    band, W, lda = dec
+    runs = {r: load_run(subj, r) for r in tuple(train_runs) + tuple(test_runs)}
+    if any(v is None for v in runs.values()):
+        return None
+    X0, sf, names, _ = runs[train_runs[0]]
+    idx = {c: i for i, c in enumerate(names)}
+    L = np.zeros((2, len(names)))
+    for k, c in enumerate(("C3", "C4")):
+        L[k, idx[c]] = 1.0
+        L[k, [idx[m] for m in LAPLACIAN[c]]] = -0.25
+    sos = butter(5, band, btype="bandpass", fs=sf, output="sos")
+    n, step = int(sf), int(round(sf / 16))
+
+    def graz(F, model):
+        v = np.array([w @ F + b for w, b in model])
+        a = np.abs(v)
+        return (a[1] - a[0]) / (a[0] + a[1])
+
+    # training windows: 0.5-4.5 s after each arrow, 1 s every 1/16 s
+    lap_tr, cov_tr, y_tr = [], [], []
+    for r in train_runs:
+        X, _, _, events = runs[r]
+        Xf = sosfilt(sos, X, axis=1)
+        for cue, label, _, _ in trials(events):
+            a = int(round((cue + EPOCH[0]) * sf))
+            if a + int(EPOCH[1] * sf) > Xf.shape[1]:
+                continue
+            wins = [Xf[:, s:s + n] for s in range(a, a + int(EPOCH[1] * sf) - n + 1, step)]
+            lap_tr.append([np.log1p(((L @ w) ** 2).mean(axis=1)) for w in wins])
+            cov_tr += [ledoit_wolf(w.T)[0] for w in wins]
+            y_tr += [label] * len(wins)
+    y_trial = np.array([y_tr[i] for i in np.cumsum([0] + [len(t) for t in lap_tr[:-1]])])
+    lap_lda = train_lda_ov(np.array(lap_tr), y_trial)
+    ts = TangentSpace(metric="riemann").fit(np.array(cov_tr))
+    lr = LogisticRegression(max_iter=1000).fit(ts.transform(np.array(cov_tr)), np.array(y_tr))
+
+    rows = []
+    for r in test_runs:
+        X, _, _, events = runs[r]
+        tr = trials(events)
+        t, out = online_output(X, sf, band, W, lda)
+        rows.append({"run": r, "decoder": "feedback_csp", "acc": 100 * trial_accuracy(t, out, tr)[0], "n_trials": len(tr)})
+
+        Xf = sosfilt(sos, X, axis=1)
+        Y = L @ Xf
+        c = np.concatenate([np.zeros((2, 1)), np.cumsum(Y ** 2, axis=1)], axis=1)
+        ends = np.arange(n, Y.shape[1] + 1, step)
+        F = np.log1p((c[:, ends] - c[:, ends - n]) / n)
+        rows.append({"run": r, "decoder": "laplacian", "acc": 100 * trial_accuracy(ends / sf, graz(F, lap_lda), tr)[0],
+                     "n_trials": len(tr)})
+
+        te = ends[np.any([(ends / sf >= fb) & (ends / sf <= end) for _, _, fb, end in tr], axis=0)]
+        covs = np.array([ledoit_wolf(Xf[:, e - n:e].T)[0] for e in te])
+        p = lr.predict_proba(ts.transform(covs))
+        rows.append({"run": r, "decoder": "riemann", "acc": 100 * trial_accuracy(te / sf, p[:, 1] - p[:, 0], tr)[0],
+                     "n_trials": len(tr)})
+    return rows
