@@ -1,4 +1,4 @@
-SUJ_ID,excluded,n_ep,任一通道超标%,C1,C2,C3,C4,C5,C6,CP3,CP4,CPz,Cz,FC3,FC4,FCz,拉普拉斯后超标%,拉普拉斯后中位峰峰值µV,通道中位峰峰值µV,EOG中位峰峰值µV,超标段中EOG也>150µV的%
+SUJ_ID,excluded,n_ep,any_exceed_pct,C1,C2,C3,C4,C5,C6,CP3,CP4,CPz,Cz,FC3,FC4,FCz,lap_exceed_pct,lap_median_p2p_uV,chan_median_p2p_uV,eog_median_p2p_uV,eog_big_in_bad_pct
 A2,True,93,99,17,1,62,9,76,2,94,1,2,2,72,3,2,2,78.8,106.6,60.9,7
 A18,True,93,61,37,37,37,60,42,37,37,37,37,37,37,37,37,60,21.9,83.9,61.0,67
 A27,True,93,100,17,14,6,1,99,12,23,1,54,42,15,13,30,0,35.0,139.0,149.3,48

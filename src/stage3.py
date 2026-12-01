@@ -67,8 +67,8 @@ def read_online_decoder(subj):
     band = (float(vals[3]), float(vals[4]))
     W = np.array(_numbers(re.search(r"<SettingValue>([^<]*)</SettingValue>", csp_xml).group(1))).reshape(6, -1)
     if subj.startswith("B"):
-        # B 组保存的 CSP 按"第二个放大器在前"的通道顺序训练（F4…P3, Fz…C6），
-        # 与 GDF 文件里的通道顺序不同；换回文件顺序。
+        # Group B saved CSP was trained with the second amplifier first (F4...P3, Fz...C6),
+        # unlike the channel order in the GDF files; put it back in file order.
         order = list(range(11, 27)) + list(range(11))
         W_file = np.zeros_like(W)
         W_file[:, order] = W
@@ -309,7 +309,7 @@ class PickFC(BaseEstimator, TransformerMixin):
         return self.fc[self.method][np.asarray(X).ravel().astype(int)]
 
 
-MAX_ITER = 10000      # 作者代码用 sklearn 默认的 100，在本数据上不收敛（见 docs/stage3_plan.md 补充）
+MAX_ITER = 10000      # the authors' code uses the sklearn default of 100, which does not converge on this data (see docs/stage3_plan.md)
 
 
 def _elastic_net(max_iter=MAX_ITER):
