@@ -34,7 +34,8 @@ Small Laplacian at C3, Cz and C4, Welch spectrum of 3 min eyes-open rest, height
 - Fixation, within hemisphere: partial rho = 0.29, p = 0.010. Bayes factor 3.8 (default prior), 7.5 (one-sided), 19.7 (prior from the Vidaurre effect size).
 - Rest, within hemisphere: partial rho = 0.21, p = 0.06, BF between 0.8 and 4.2 depending on the prior. Not enough evidence either way.
 - Across hemispheres: no effect after controlling for SNR; for fixation the data favour no effect.
-- |ImCoh| is biased above zero. Subtracting a per-person floor from surrogate data does not change the result.
+- Controlling SNR and the number of epochs non-linearly gives 0.34 for fixation.
+- |ImCoh| is biased above zero. In the first version (notebook 08), subtracting a per-person bias floor estimated from surrogate data changed the partial correlations by less than 0.02.
 - In simulations where connectivity depends only on SNR, the correlation with performance stays below the observed one for fixation (p = 0.014 linear, 0.026 monotone).
 
 The first version (notebooks 07 and 08) had three problems, found after reading the papers more carefully: it included the 7 flagged people, the pre-cue window contained the beep, and SNR was measured at C3/C4 instead of at the electrodes used for connectivity. Notebook 09 fixes this. Notebooks 07 and 08 are kept so the change can be seen.
@@ -45,7 +46,7 @@ The first version (notebooks 07 and 08) had three problems, found after reading 
 
 The plan was written and committed before running anything ([docs/stage3_plan.md](docs/stage3_plan.md), English translation in [docs/stage3_plan_en.md](docs/stage3_plan_en.md)). The timestamps of the commits show what was decided before which result.
 
-Before training new decoders, I replayed the saved online decoder of each person and compared it with the recorded online scores. This only worked after two fixes that are not in the dataset description: for group B the saved CSP filters use a different channel order (second amplifier first), and the online score is the LDA hyperplane distance (|d_right| - |d_left|) / (|d_left| + |d_right|) summed over the feedback period. After that the replay matches the recorded score in every run (80 people, median difference 0). Notebook 11 also checks the channel labels and that retraining on R1-R2 gives back the saved decoder (68 of 80 exactly).
+Before training new decoders, I replayed the saved online decoder of each person and compared it with the recorded online scores. This only worked after two fixes that are not in the dataset description: for group B the saved CSP filters use a different channel order (second amplifier first), and the online score is the LDA hyperplane distance (|d_right| - |d_left|) / (|d_left| + |d_right|) summed over the feedback period. After that the replayed and recorded accuracies agree closely (80 people, rho = 0.99, median difference per run 0). Notebook 11 also checks the channel labels and that retraining on R1-R2 gives back the saved decoder (68 of 80 exactly).
 
 Four decoders, trained on R1-R2 (80 trials) and tested on R3-R6 (160 trials), 8-30 Hz:
 
@@ -62,7 +63,7 @@ Test: logit(accuracy) ~ marker x decoder rank, random intercept per person. H1 p
 - With the authors' setting (max_iter = 100) the elastic net did not converge on this data. The main analysis uses max_iter = 10000; this was decided after seeing accuracies but before looking at any marker.
 - A decoder using only ImCoh is close to chance (54.3%). ImCoh measured over many trials works as a marker of the person, but the single-trial estimate is too noisy to classify left vs right.
 
-Exploratory, decided after seeing the data (notebook 15): the online score goes up from R3 to R6 while offline decoders do not. With time window, band and scoring matched, the feedback decoder still has a slightly better trend (+0.58 points per run), but this is not significant (Wilcoxon p = 0.26, 36 of 67 people).
+Exploratory, decided after seeing the data (notebook 15): the online score goes up from R3 to R6 while the offline decoders went down. With time window, band and scoring matched, all three decoders go up slightly and the feedback decoder is only a little steeper (+0.58 points per run more), not significant (Wilcoxon p = 0.26, steeper in 36 of 67 people).
 
 ![Stage 3](figures/stage3_marker_by_decoder.png)
 
